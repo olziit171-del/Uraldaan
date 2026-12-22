@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Хурдан морины уралдаан</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Монгол наадмын хурдан морины уралдааны тоглоом. Унаач хүүхдийг удирдаж, ташуурдаж, саадыг давж уралдана. Даагаас их нас хүртэл өөр өөр замтай, хэвтээ дэлгэцээр тоглоно. Mongolian Naadam horse racing game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap">
+<style>
+/* layout: one full-screen landscape stage; canvas + overlay HUD, thumbs at both bottom corners */
+:root{--ink:#24160f;--paper:#fff4dc;--red:#c8342b;--blue:#1d5fa8;--gold:#f2b631;--f:'Rubik',system-ui,sans-serif;color-scheme:light;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--ink);padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:0}
+body{margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font-family:var(--f);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage{position:fixed;left:0;top:0;width:100vw;height:100%;overflow:hidden;transform-origin:0 0}
+canvas{display:block;width:100%;height:100%}
+button{font:700 14px var(--f);border:2px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#hud{position:absolute;inset:8px 16px auto;display:flex;gap:10px;align-items:center;pointer-events:none}
+.chip{background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:4px 10px;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#stam{flex:1;max-width:220px;height:18px;border:2px solid var(--ink);background:var(--paper);border-radius:9px;overflow:hidden}
+#stam i{display:block;height:100%;width:100%}
+#quit{pointer-events:auto;margin-left:auto;padding:4px 10px}
+.pad{position:absolute;bottom:10px;display:flex;gap:10px;align-items:flex-end}
+.pad button{opacity:.92;min-width:62px;height:62px;padding:0 8px}
+#l{left:16px;flex-direction:column}
+#l button{height:54px;font-size:20px}
+#r{right:16px}
+#r .whip{background:var(--red);color:#fff;width:96px;height:96px;border-radius:50%;font-size:16px}
+#r .jump{background:var(--gold);width:80px;height:80px;border-radius:50%}
+.screen{position:absolute;inset:0;background:rgba(36,22,15,.55);display:flex;align-items:center;justify-content:center;padding:10px}
+.panel{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:12px 16px;width:min(640px,100%);max-height:100%;overflow:auto;touch-action:none;overscroll-behavior:contain}
+h1{margin:0;font-weight:900;font-size:22px;color:var(--red)}
+p{margin:4px 0 8px;font-size:12.5px;line-height:1.45}
+#ages{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#ages button{padding:6px 4px;line-height:1.3}
+#ages small{display:block;font-weight:500;font-size:11px}
+#ages button[aria-pressed=true]{background:var(--blue);color:#fff}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0 10px}
+.grid button{padding:6px;line-height:1.3}
+.grid small{display:block;font-weight:500;font-size:11px}
+.grid i{display:inline-block;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-2px}
+.grid button[aria-pressed=true]{background:var(--blue);color:#fff}
+#nd{font:700 13px var(--f);padding:5px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);max-width:100%}
+.in{font:700 15px var(--f);padding:5px 8px;border:2px solid var(--ink);border-radius:10px;width:150px;user-select:text;-webkit-user-select:text}
+.ava{width:64px;height:64px;border-radius:50%;border:3px solid var(--gold);object-fit:cover;background:#d9c9a5}
+.grid .ava{width:40px;height:40px;display:block;margin:0 auto 3px}
+.filebtn{font-weight:700;font-size:13px;border:2px solid var(--ink);border-radius:12px;padding:7px 12px;cursor:pointer}
+.tw{overflow-x:auto;margin-top:8px}table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--ink);padding:3px 6px;text-align:center}th:first-child,td:first-child{text-align:left}
+#code{font:700 16px var(--f);width:130px;padding:5px 8px;border:2px solid var(--ink);border-radius:10px;user-select:text;-webkit-user-select:text}
+.go{background:var(--red);color:#fff;font-size:17px;padding:10px 26px;margin-left:auto}
+#intro{position:absolute;inset:0;z-index:20;background:radial-gradient(circle at 50% 45%,#8c2019,#24160f 75%);color:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px}
+#intro .t{font-weight:900;font-size:36px;color:var(--gold);text-wrap:balance;animation:rise .7s ease-out}
+#intro .n{font-weight:900;font-size:58px;color:#fff;text-shadow:0 0 24px var(--gold);animation:rise 1s ease-out}
+#intro .s{font-weight:700;font-size:15px;line-height:1.6;max-width:520px;animation:rise 1.2s ease-out}
+#skip{position:absolute;right:16px;bottom:12px;padding:8px 18px}
+@keyframes rise{from{opacity:0;transform:scale(.6) translateY(24px)}}
+@media (prefers-reduced-motion:reduce){#intro *{animation:none!important}}
+</style>
+<div id="stage">
+<div id="intro"><div id="itext" aria-live="polite" style="display:contents"></div><button id="skip">Алгасах</button></div>
+<canvas id="c" aria-label="Уралдааны талбар"></canvas>
+<div id="hud" hidden><span class="chip" id="place"></span><span class="chip" id="km"></span><div id="stam" title="Морины тэнхээ"><i></i></div><button id="quit">Гарах</button></div>
+<div id="l" class="pad" hidden><button data-k="up" aria-label="Дээшээ">▲</button><button data-k="down" aria-label="Доошоо">▼</button></div>
+<div id="r" class="pad" hidden><button data-k="rein">Жолоо<br>татах</button><button class="jump" data-k="jump">Үсрэх</button><button class="whip" data-k="whip">Ташуур</button></div>
+<div class="screen" id="menu"><div class="panel">
+<h1>Хурдан морины уралдаан</h1><span class="chip" id="online" role="status" style="float:right" hidden></span><div style="font-size:12px;font-weight:700">Зохиогч: Б.Өлзийт</div>
+<p>Насаа сонгоод мориндоо мордоорой. ▲▼ мөр солино, <b>Үсрэх</b> саад давна, <b>Ташуур</b> хурд нэмэх ч тэнхээ барна, <b>Жолоо татах</b> морио амраана. Эхний тавд орвол айрагдана. Гар: сумнууд, Space, X, Shift.</p>
+<div class="row" style="margin:0 0 8px"><span class="chip" id="title"></span><label for="nd" style="font-weight:700;font-size:13px">Наадам</label><select id="nd"></select></div>
+<div id="ages"></div>
+<div class="row"><span class="chip" id="coins"></span><button id="shopb" style="padding:8px 14px">Дэлгүүр</button><button id="profb" style="padding:8px 14px">Профайл</button><button id="frb" style="padding:8px 14px">Найзууд</button><button id="snd" aria-pressed="true">Дуу: асаалттай</button><button class="go" id="go">Мордох</button></div>
+</div></div>
+<div class="screen" id="shop" hidden><div class="panel">
+<div class="row" style="margin:0"><h1>Дэлгүүр</h1><span class="chip" id="coins2"></span><button id="shopx" style="padding:6px 16px;margin-left:auto">Буцах</button></div>
+<p id="msg" role="status">Уралдаж мөнгө олоод морь, өмсгөл аваарай.</p>
+<b>Морь</b><div class="grid" id="horses"></div>
+<b id="trh"></b><div class="grid" id="train"></div>
+<b>Өмсгөл</b><div class="grid" id="deels"></div>
+<form class="row" id="adm"><label for="code" style="font-weight:700;font-size:13px">Админ код</label><input id="code" inputmode="numeric" autocomplete="off" maxlength="12"><button style="padding:6px 14px">Оруулах</button></form>
+</div></div>
+<div class="screen" id="prof" hidden><div class="panel">
+<div class="row" style="margin:0"><h1>Профайл</h1><button class="x" style="padding:6px 16px;margin-left:auto">Буцах</button></div>
+<div class="row"><img id="pic" class="ava" alt="Миний зураг"><label class="filebtn">Зураг солих<input id="file" type="file" accept="image/*" hidden></label>
+<label for="name" style="font-weight:700;font-size:13px">Нэр</label><input id="name" class="in" maxlength="20" placeholder="Нэрээ бичнэ үү"><span class="chip" id="myid"></span></div>
+<div class="row"><b>Бүртгэл</b><input id="pw" class="in" type="password" maxlength="20" placeholder="Нууц код" autocomplete="off"><button id="setpw" style="padding:6px 12px">Нууц код үүсгэх</button><button id="out" style="padding:6px 12px">Гарах</button></div>
+<div class="row"><input id="who" class="in" maxlength="20" placeholder="Нэр эсвэл ID"><button id="login" style="padding:6px 12px">Нэвтрэх</button></div>
+<div class="row"><input id="bk" class="in" placeholder="Нөөц код" autocomplete="off"><button id="bkget" style="padding:6px 12px">Нөөц код авах</button><button id="bkput" style="padding:6px 12px">Нөөцөөс сэргээх</button></div>
+<p id="acc" role="status">Нууц кодоо үүсгэвэл дараа нь энэ бүртгэлдээ буцаж орно. Өөр утсанд шилжихэд нөөц код хэрэгтэй.</p>
+<div id="mystats"></div>
+<div class="row"><b>Бусад уяачид</b><input id="find" class="in" maxlength="6" placeholder="ID кодоор хайх"></div>
+<p id="net"></p><div class="grid" id="people"></div><div id="other"></div>
+</div></div>
+<div class="screen" id="fr" hidden><div class="panel">
+<div class="row" style="margin:0"><h1>Найзуудтайгаа уралдах</h1><button class="x" style="padding:6px 16px;margin-left:auto">Буцах</button></div>
+<p id="frmsg" role="status"></p>
+<div class="row"><button id="host" style="padding:8px 14px">Өрөө нээх</button><input id="rc" class="in" maxlength="6" placeholder="Найзын өрөөний код"><button id="join" style="padding:8px 14px">Нэгдэх</button></div>
+<b id="cnt" role="status"></b>
+<div class="grid" id="lobby"></div>
+<div class="row"><button id="leave" style="padding:8px 14px" hidden>Өрөөнөөс гарах</button><button class="go" id="fgo" hidden>Уралдаан эхлүүлэх</button></div>
+</div></div>
+<div class="screen" id="end" hidden><div class="panel" style="text-align:center">
+<h1 id="et"></h1><p id="ep" style="font-size:14px"></p>
+<div class="row" style="justify-content:center"><button id="again" class="go" style="margin:0">Дахин уралдах</button><button id="back" style="padding:10px 18px">Нас сонгох</button></div>
+</div></div>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// Friends connect to each other directly; the room owner's phone relays.
+(()=>{
+ if(!window.Peer)return;
+ const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}};
+ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+ const uid=read('mori-uid',null)||Math.random().toString(36).slice(2,12);write('mori-uid',uid);
+ const known=read('mori-friends',{}),subs=[];
+ let mine=null,send=()=>{};
+ const emit=()=>subs.forEach(cb=>cb({docs:Object.values(known).map(v=>({data:()=>v}))}));
+ const learn=(id,v)=>{if(id===uid||!v||typeof v!=='object')return;known[id]=v;write('mori-friends',known);emit();};
+ const db={
+  doc:()=>({get:async()=>({exists:false}),set:async v=>{mine=v;send({u:v.code,v});}}),
+  collection:()=>({onSnapshot:cb=>{subs.push(cb);emit();}})
+ };
+ const room={join:(name,asHost)=>new Promise((done,fail)=>{
+  const hostId='hurdanmori-'+name,peer=new Peer(asHost?hostId:undefined,window.PEER_OPTIONS),conns=[],state={},me={},seen={};
+  let list=[],listener=null,opened=false,dirty=false,myId='',timer;
+  const stop=()=>{clearInterval(timer);peer.destroy();};
+  const late=setTimeout(()=>{stop();fail(new Error('timeout'));},12000);
+  const update=()=>{
+   list=Object.entries(state).map(([k,p])=>{const raw=JSON.stringify(p);
+    if(!seen[k]||seen[k].raw!==raw)seen[k]={raw,p,at:Date.now()};
+    return{peer:k,sameTab:k===myId,presence:seen[k].p,updatedAt:seen[k].at};});
+   if(listener)listener();
+  };
+  const toAll=(m,except)=>conns.forEach(c=>{if(c!==except&&c.open)c.send(m);});
+  const ok=()=>{clearTimeout(late);opened=true;state[myId]=me;update();
+   done({
+    presence:async patch=>{for(const k in patch){if(patch[k]===null)delete me[k];else me[k]=patch[k];}
+     state[myId]=me;if(asHost)dirty=true;else toAll({p:me});},
+    peers:()=>list,
+    onPeers:cb=>{listener=cb;cb();},
+    leave:async()=>{send=()=>{};stop();}
+   });
+  };
+  const wire=c=>{
+   c.on('open',()=>{
+    if(asHost&&conns.length>=7){c.send({full:1});setTimeout(()=>c.close(),800);return;}
+    conns.push(c);
+    if(mine)c.send({u:mine.code,v:mine});
+    if(asHost){for(const id in known)c.send({u:id,v:known[id]});dirty=true;}
+    else c.send({p:me});
+   });
+   c.on('data',m=>{
+    if(!m)return;
+    if(asHost&&!conns.includes(c))return;
+    if(m.full){clearTimeout(late);stop();fail(new Error('full'));return;}
+    if(m.u){learn(m.u,m.v);if(asHost)toAll(m,c);}
+    else if(asHost&&m.p){state[c.peer]=m.p;dirty=true;update();}
+    else if(!asHost&&m.s){for(const k in state)delete state[k];Object.assign(state,m.s);state[myId]=me;if(opened)update();else ok();}
+   });
+   c.on('close',()=>{const i=conns.indexOf(c);if(i>=0)conns.splice(i,1);
+    if(asHost){delete state[c.peer];dirty=true;}else{for(const k in state)if(k!==myId)delete state[k];}
+    update();});
+  };
+  peer.on('open',id=>{myId=id;send=m=>toAll(m);
+   if(asHost){peer.on('connection',wire);timer=setInterval(()=>{if(dirty){dirty=false;toAll({s:state});}},80);ok();}
+   else wire(peer.connect(hostId,{serialization:'json'}));
+  });
+  peer.on('error',e=>{if(!opened){clearTimeout(late);stop();fail(e);}});
+ })};
+ const api={db,room,user:{id:async()=>uid}};
+ window.claude={use:async n=>api[n]};
+})();
+</script>
+<script>
+(()=>{
+ if(!window.Peer)return;
+ const HUB='hurdanmori-online-count-v1';
+ const show=n=>{const e=document.getElementById('online');if(e){e.hidden=!n;e.textContent='Онлайн: '+n+' хүн';}};
+ const later=()=>setTimeout(claim,1500+Math.random()*2500);
+ function claim(){
+  const hub=new Peer(HUB,window.PEER_OPTIONS),list=new Set();
+  const tell=()=>{const n=list.size+1;show(n);list.forEach(c=>c.open&&c.send({n}));};
+  hub.on('open',()=>{tell();setInterval(tell,3000);});
+  hub.on('connection',c=>{
+   c.on('open',()=>{list.add(c);c.seen=Date.now();tell();});
+   c.on('data',()=>{c.seen=Date.now();});
+   c.on('close',()=>{list.delete(c);tell();});
+  });
+  setInterval(()=>list.forEach(c=>{if(Date.now()-c.seen>12000){list.delete(c);c.close();}}),4000);
+  hub.on('error',e=>{if(e.type==='unavailable-id'){hub.destroy();visit();}});
+ }
+ function visit(){
+  const me=new Peer(window.PEER_OPTIONS);let done=false,last=Date.now(),beat;
+  const again=()=>{if(done)return;done=true;clearInterval(beat);me.destroy();show(0);later();};
+  me.on('open',()=>{const c=me.connect(HUB,{serialization:'json'});
+   c.on('data',m=>{last=Date.now();if(m&&m.n)show(+m.n||0);});
+   c.on('close',again);
+   beat=setInterval(()=>{if(c.open)c.send(1);if(Date.now()-last>12000)again();},3000);
+  });
+  me.on('error',again);
+ }
+ claim();
+})();
+</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d');
+const AGES=[
+ {n:'Даага',km:12,t:50,sp:250,hill:6,gap:620,sky:'#8fd0f0',gr:'#7fb04a',mt:'#6f8fb0',types:['bush','rock']},
+ {n:'Шүдлэн',km:15,t:60,sp:265,hill:10,gap:560,sky:'#9bd6ee',gr:'#97b248',mt:'#7d8aa8',types:['bush','rock','hole']},
+ {n:'Хязаалан',km:17,t:68,sp:278,hill:14,gap:540,sky:'#f4cf9a',gr:'#c4a550',mt:'#a0789a',types:['rock','hole','water']},
+ {n:'Соёолон',km:22,t:80,sp:292,hill:20,gap:510,sky:'#a9c9e8',gr:'#b59a55',mt:'#8b6f62',types:['rock','hole','water','bush']},
+ {n:'Азарга',km:23,t:88,sp:300,hill:18,gap:490,sky:'#f2b48a',gr:'#8f9c46',mt:'#6e5a86',types:['rock','hole','water','bush']},
+ {n:'Их нас',km:28,t:105,sp:308,hill:24,gap:470,sky:'#c4dbe6',gr:'#a8a04c',mt:'#566f8e',types:['rock','hole','water','bush']}];
+const DEELS=['#c8342b','#1d5fa8','#1f8a5b','#e08a12','#7b3fa0'];
+const RIVAL=['#3d3d8f','#d9532c','#127c86','#a12b63','#5b7f1d','#8a5a2b','#444'];
+const HORSES=[
+ {n:'Хүрэн',c:'#8a4b22',cost:0,sp:1,dr:1},
+ {n:'Хээр',c:'#b5622a',cost:300,sp:1.02,dr:1},
+ {n:'Халиун',c:'#c89456',cost:700,sp:1.03,dr:.9},
+ {n:'Боро',c:'#a7a19a',cost:1200,sp:1.045,dr:.85},
+ {n:'Хар',c:'#2b2423',cost:2000,sp:1.06,dr:.8},
+ {n:'Цагаан',c:'#f1ece0',cost:3200,sp:1.08,dr:.7}];
+const OUTFITS=[
+ {n:'Улаан дээл',c:'#c8342b',cost:0},{n:'Хөх дээл',c:'#1d5fa8',cost:0},
+ {n:'Ногоон дээл',c:'#1f8a5b',cost:150},{n:'Шар дээл',c:'#e08a12',cost:250},
+ {n:'Ягаан дээл',c:'#7b3fa0',cost:400},{n:'Алтан дээл',c:'#d9a400',cost:1500}];
+const NAADAM=[
+ {n:'Сумын наадам',need:0,d:1,pay:1},
+ {n:'Аймгийн наадам',need:3,d:1.015,pay:1.4},
+ {n:'Баруун бүсийн наадам',need:8,d:1.025,pay:1.8,gr:'#a99a62',mt:'#5d6f95'},
+ {n:'Зүүн бүсийн наадам',need:8,d:1.025,pay:1.8,gr:'#8db84a',mt:'#8aa05a'},
+ {n:'Хойд бүсийн наадам',need:8,d:1.03,pay:1.9,gr:'#4f8a45',mt:'#2f5d50'},
+ {n:'Урд бүсийн наадам',need:8,d:1.03,pay:1.9,gr:'#d0a860',mt:'#a8704a',sky:'#f6d9a8'},
+ {n:'Төвийн бүсийн наадам',need:8,d:1.035,pay:2},
+ {n:'Улсын баяр наадам',need:15,d:1.05,pay:3}];
+const TRAIN=[['s','Хурд','хурд +1%'],['e','Тэнхээ','тэнхээ хэмнэнэ'],['m','Ухаан','саадаас хурдан сэргэнэ']];
+const PRIZE=[300,220,170,130,100,60,40,30];
+let save={coins:0,h:[0],o:[0,1],hi:0,oi:0,air:0,tr:{},nd:0,code:'',name:'',pic:'',st:{},fr:0};
+let nd;
+try{save=Object.assign(save,JSON.parse(localStorage.getItem('mori-save'))||{});}catch(e){}
+const accounts=()=>{try{return JSON.parse(localStorage.getItem('mori-accounts'))||{};}catch(e){return{};}};
+const store=()=>{try{localStorage.setItem('mori-save',JSON.stringify(save));
+ if(save.pin){const a=accounts();a[save.code]=save;localStorage.setItem('mori-accounts',JSON.stringify(a));}}catch(e){}};
+const LV=[['sum','Сум','Сумын'],['aim','Аймаг','Аймгийн'],['bus','Бүс','Бүсийн'],['uls','Улс','Улсын']];
+const num=v=>Math.max(0,Math.floor(+v)||0);
+const counts=(o,k)=>[0,1,2,3,4].map(i=>num(o&&o.st&&o.st[k]&&o.st[k][i]));
+function rank(o,l){const c=counts(o,l[0]),all=c.reduce((a,b)=>a+b,0);return c[0]>=5?l[2]+' манлай уяач':c[0]?l[2]+' алдарт уяач':all?l[2]+' айргийн уяач':'';}
+const titleOf=()=>LV.map(l=>rank(save,l)).filter(Boolean).pop()||'Шинэ уяач';
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newId=()=>Array.from({length:6},()=>ABC[Math.random()*ABC.length|0]).join('');
+if(!save.code){save.code=newId();store();}
+const hash=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.codePointAt(0),16777619);return(h>>>0).toString(36);};
+const trained=()=>save.tr[save.hi]||(save.tr[save.hi]={s:0,e:0,m:0});
+const COATS=['#8a4b22','#4a2c1d','#c89456','#2b2423','#a7a19a','#b5622a','#d8c7a5','#6d3b28'];
+let age=AGES[0],sound=true,state='menu',W=800,H=400,p,rivals,obs,T,len,count,order,shake=0,ac;
+const keys={rein:false};
+
+function fit(){
+ const s=$('#stage'),w=innerWidth,h=innerHeight,port=h>w;
+ const sw=port?h:w,sh=port?w:h;
+ s.style.width=sw+'px';s.style.height=sh+'px';
+ s.style.transform=port?`translateX(${w}px) rotate(90deg)`:'none';
+ const d=Math.min(devicePixelRatio||1,2);
+ cv.width=sw*d;cv.height=sh*d;H=400;W=H*sw/sh;g.setTransform(cv.height/H,0,0,cv.height/H,0,0);
+}
+addEventListener('resize',fit);fit();
+
+function beep(f,dur,type,vol){
+ if(!sound||!ac)return;
+ const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;
+ a.gain.setValueAtTime(vol,ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
+ o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+dur);
+}
+
+AGES.forEach((a,i)=>{const b=document.createElement('button');b.innerHTML=`${a.n}<small>${a.km} км</small>`;b.setAttribute('aria-pressed',i==0);
+ b.onclick=()=>{age=a;[...$('#ages').children].forEach(c=>c.setAttribute('aria-pressed',c===b));};$('#ages').append(b);});
+function menuInfo(){
+ const next=[3,8,15].find(n=>n>save.air);
+ $('#title').textContent=`${titleOf()} · айраг ${save.air}${next?'/'+next:''}`;
+ if(save.air<NAADAM[save.nd].need)save.nd=0;
+ $('#nd').replaceChildren(...NAADAM.map((n,i)=>{const o=new Option(n.n+(save.air<n.need?` (${n.need} айраг хэрэгтэй)`:''),i);o.disabled=save.air<n.need;return o;}));
+ $('#nd').value=save.nd;
+}
+$('#nd').onchange=e=>{save.nd=+e.target.value;store();};
+function shop(msg){
+ menuInfo();
+ const t=trained();
+ $('#trh').textContent=`Морио хөгжүүлэх: ${HORSES[save.hi].n}`;
+ $('#train').replaceChildren(...TRAIN.map(([k,n,perk])=>{
+  const b=document.createElement('button'),lv=t[k],cost=200*(lv+1);b.type='button';
+  b.innerHTML=`${n} ${'★'.repeat(lv)}${'☆'.repeat(5-lv)}<small>${perk} · ${lv<5?'₮ '+cost:'Дээд түвшин'}</small>`;
+  b.onclick=()=>{
+   if(lv>=5)return shop('Дээд түвшинд хүрсэн байна.');
+   if(save.coins<cost)return shop(`Мөнгө хүрэхгүй байна. ₮ ${cost-save.coins} дутуу.`);
+   save.coins-=cost;t[k]++;store();shop(n+' сайжирлаа.');
+  };
+  return b;}));
+ $('#coins').textContent=$('#coins2').textContent='₮ '+save.coins.toLocaleString('en-US');
+ if(msg)$('#msg').textContent=msg;
+ for(const [id,list,own,sel] of [['#horses',HORSES,'h','hi'],['#deels',OUTFITS,'o','oi']]){
+  $(id).replaceChildren(...list.map((it,i)=>{
+   const b=document.createElement('button'),has=save[own].includes(i);b.type='button';
+   const perk=it.sp>1?`хурд +${Math.round((it.sp-1)*1000)/10}%`+(it.dr<1?`, тэнхээ хэмнэнэ`:'')+' · ':'';
+   b.innerHTML=`<i style="background:${it.c}"></i>${it.n}<small>${perk}${save[sel]===i?'Сонгосон':has?'Сонгох':'₮ '+it.cost}</small>`;
+   b.setAttribute('aria-pressed',save[sel]===i);
+   b.onclick=()=>{
+    if(!save[own].includes(i)){
+     if(save.coins<it.cost)return shop(`Мөнгө хүрэхгүй байна. ₮ ${it.cost-save.coins} дутуу.`);
+     save.coins-=it.cost;save[own].push(i);
+    }
+    save[sel]=i;store();shop(it.n+' сонголоо.');
+   };
+   return b;}));
+ }
+}
+$('#shopb').onclick=()=>{$('#code').value='';show('shop');shop('Уралдаж мөнгө олоод морь, өмсгөл аваарай.');};
+$('#shopx').onclick=()=>show('menu');
+$('#adm').onsubmit=e=>{e.preventDefault();
+ const ok=['2028','0516'].includes($('#code').value.trim());$('#code').value='';
+ if(ok){save.coins=999999;save.h=HORSES.map((_,i)=>i);save.o=OUTFITS.map((_,i)=>i);save.air=Math.max(save.air,25);store();}
+ shop(ok?'Админ эрх нээгдлээ: бүх морь, өмсгөл, ₮ 999,999.':'Код буруу байна.');
+};
+shop();
+$('#snd').onclick=e=>{sound=!sound;e.target.textContent='Дуу: '+(sound?'асаалттай':'унтраалттай');};
+
+function show(s){state=s;$('#menu').hidden=s!=='menu';$('#shop').hidden=s!=='shop';$('#prof').hidden=s!=='prof';$('#fr').hidden=s!=='fr';$('#end').hidden=s!=='end';
+ for(const id of ['#hud','#l','#r'])$(id).hidden=!(s==='race'||s==='count');}
+
+const mk=o=>Object.assign({d:0,lane:1,y:1,j:0,vj:0,stun:0,boost:0,cd:0,v:0,ph:Math.random()*6,done:0},o);
+function seeded(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let duel=null,ndi=0;
+function start(go){
+ duel=go&&go.id?go:null;
+ if(duel){age=AGES[num(duel.age)%AGES.length];ndi=num(duel.nd)%NAADAM.length;}else ndi=save.nd;
+ const rnd=duel?seeded(num(duel.seed)):Math.random;
+ try{ac=ac||new AudioContext();ac.resume();}catch(e){}
+ nd=NAADAM[ndi];len=age.t*age.sp*1.07;T=0;count=3.2;order=[];keys.rein=false;
+ p=mk({me:true,st:100,coat:HORSES[save.hi].c,deel:OUTFITS[save.oi].c,sp:HORSES[save.hi].sp+trained().s*.01,dr:HORSES[save.hi].dr*(1-trained().e*.06),rc:1-trained().m*.12,num:7});
+ rivals=duel?[]:RIVAL.map((c,i)=>mk({lane:i%3,y:i%3,d:-20-Math.random()*60,coat:COATS[i+1],deel:c,num:i<6?i+1:8,skill:(.945+i*.019+Math.random()*.012)*nd.d,seed:Math.random()*9}));
+ obs=[];let x=900,prev=-1;
+ while(x<len-500){
+  const type=age.types[rnd()*age.types.length|0];
+  let lane=rnd()*3|0;if(lane===prev)lane=(lane+1)%3;prev=lane;
+  obs.push({x,type,lane:type==='water'?-1:lane,hit:false});
+  x+=age.gap*(.8+rnd()*.6);
+ }
+ show('count');
+}
+$('#go').onclick=()=>start();
+$('#again').onclick=()=>duel?show('fr'):start();
+$('#back').onclick=$('#quit').onclick=()=>{duel=null;if(named)named.presence({r:null});show('menu');};
+
+function act(k){
+ if(state!=='race'||p.done)return;
+ if(k==='up'&&p.lane>0)p.lane--;
+ if(k==='down'&&p.lane<2)p.lane++;
+ if(k==='jump'&&p.j===0){p.vj=330;p.j=.1;beep(330,.15,'sine',.12);}
+ if(k==='whip'&&p.cd<=0){p.cd=.7;
+  if(p.st>=8){p.st=Math.max(0,p.st-13*p.dr);p.boost=1.5;beep(1400,.07,'sawtooth',.15);}
+  else beep(120,.2,'square',.08);}
+}
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(k==='rein')keys.rein=true;else act(k);});
+ ['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>{if(k==='rein')keys.rein=false;}));
+ b.addEventListener('click',e=>{if(e.detail===0&&k!=='rein')act(k);});
+});
+const MAP={ArrowUp:'up',ArrowDown:'down',Space:'jump',KeyX:'whip',Enter:'whip',ArrowRight:'whip'};
+addEventListener('keydown',e=>{if(state!=='race')return;
+ if(e.code.startsWith('Shift')||e.code==='ArrowLeft'){keys.rein=true;e.preventDefault();}
+ else if(MAP[e.code]){e.preventDefault();if(!e.repeat)act(MAP[e.code]);}});
+addEventListener('keyup',e=>{if(e.code.startsWith('Shift')||e.code==='ArrowLeft')keys.rein=false;});
+addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefault();});
+
+const hill=x=>(Math.sin(x/420)+.5*Math.sin(x/173))*age.hill;
+function hitTest(h,o,prevD){
+ if(o.x<=prevD+40||o.x>h.d+40)return false;
+ return (o.lane<0||Math.abs(o.lane-h.y)<.5);
+}
+function step(h,dt){
+ const prev=h.d;
+ h.cd-=dt;h.boost=Math.max(0,h.boost-dt);h.stun=Math.max(0,h.stun-dt);
+ h.y+=Math.max(-dt*7,Math.min(dt*7,h.lane-h.y));
+ if(h.j>0){h.vj-=900*dt;h.j+=h.vj*dt;if(h.j<=0){h.j=0;h.vj=0;}}
+ const slope=(hill(h.d+30)-hill(h.d))/30;
+ let target;
+ if(h.done)target=age.sp*.4;
+ else if(h.me){
+  const rein=keys.rein;
+  target=age.sp*h.sp*(h.boost?1.27:1)*(rein?.8:1)*(h.st<15?.8:1);
+  h.st=Math.min(100,h.st+dt*(rein?10:h.boost?0:2.4));
+ }else{
+  target=age.sp*h.skill*(1+.07*Math.sin(T/4+h.seed))*(h.d>len*.82?1.07:1);
+  // rivals keep close enough to stay a race
+  if(h.d<p.d-700)target*=1.08;if(h.d>p.d+900)target*=.95;
+ }
+ if(h.stun)target*=.45;
+ target*=1-slope*.25;
+ h.v+=(target-h.v)*Math.min(1,dt*2.5);
+ h.d+=h.v*dt;h.ph+=dt*h.v/22;
+ for(const o of obs){
+  if(!h.me){ if(o.x>h.d&&o.x-h.d<75&&h.j===0&&(o.lane<0||o.lane===h.lane)&&!o['r'+h.num]){o['r'+h.num]=1;if(Math.random()<.9){h.vj=330;h.j=.1;}} }
+  if(hitTest(h,o,prev)&&h.j<14){h.stun=.9*(h.rc||1);h.v*=.55;if(h.me){h.st=Math.max(0,h.st-10);shake=.3;beep(90,.3,'square',.2);}}
+ }
+ if(!h.done&&h.d>=len){order.push(h);
+  h.done=duel?1+rivals.filter(r=>r.t>0&&r.t<=T).length:order.length;if(h.me){h.t=T;finish();}}
+}
+function placeNow(){if(duel)return p.done||1+rivals.filter(r=>r.t>0||r.d>p.d).length;return p.done||1+order.length+rivals.filter(r=>!r.done&&r.d>p.d).length;}
+function finish(){
+ const n=p.done,key='mori-best-'+age.n,prize=Math.round(PRIZE[n-1]*(1+AGES.indexOf(age)*.2)*nd.pay),before=titleOf();
+ save.coins+=prize;
+ if(duel){if(n===1&&rivals.length)save.fr++;}
+ else if(n<=5){save.air++;const k=ndi===0?'sum':ndi===1?'aim':ndi===7?'uls':'bus',c=counts(save,k);c[n-1]++;save.st[k]=c;}
+ store();shop();upload();
+ const news=titleOf()!==before?` Шинэ цол: ${titleOf()}!`:'';let best=n;
+ try{best=Math.min(n,+localStorage.getItem(key)||9);localStorage.setItem(key,best);}catch(e){}
+ [523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.4,'triangle',.18),i*180));
+ setTimeout(()=>{if(state!=='race')return;
+  $('#et').textContent=n===1?'Түрүүллээ! Түмний эх':n<=5?`Айргийн тавд! ${n}-р байр`:n===8?'Бая ходоод':`${n}-р байранд ирлээ`;
+  $('#ep').textContent=`${nd.n}. ${age.n}, ${age.km} км, ${Math.floor(T/60)}:${String(Math.floor(T%60)).padStart(2,'0')}. Энэ насанд таны шилдэг амжилт: ${best}-р байр. Шагнал: ₮ ${prize}.${news}`;
+  $('#again').textContent=duel?'Өрөө рүү буцах':'Дахин уралдах';
+  show('end');},1400);
+}
+
+function poly(c,pts){g.fillStyle=c;g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();}
+function ell(c,x,y,a,b,r=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill();}
+function line(c,w,pts){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();}
+
+function horse(h,x,y){
+ g.save();g.translate(x,y);
+ ell('rgba(0,0,0,.22)',0,2,38-h.j/6,6);
+ const s=Math.sin(h.ph),c=Math.cos(h.ph),moving=h.v>10;
+ g.translate(0,-h.j-(moving?Math.abs(s)*4:0));
+ if(h.stun)g.rotate(.13);
+ const leg=(hx,a,col)=>{const k=a*(moving?1:0),kx=hx+k*15,ky=-18-(h.j?8:0);line(col,6,[[hx,-35],[kx,ky],[kx+k*10-(k<0?6:0),h.j?-12:-2-Math.max(0,k)*6]]);};
+ leg(-20,c,'#2a1a12');leg(18,-s,'#2a1a12');
+ line('#1c120d',8,[[-30,-46],[-48,-44+s*3],[-58,-32+c*4]]);
+ line('#fff4dc',3,[[-40,-47],[-41,-41]]);
+ ell(h.coat,0,-41,33,15,-.04);
+ poly(h.coat,[[17,-52],[37,-70],[46,-65],[31,-37]]);
+ ell(h.coat,47,-65,14,7.5,.5);
+ poly(h.coat,[[36,-71],[38,-83],[43,-70]]);
+ line('#1c120d',5,[[20,-56],[30,-67],[39,-73]]);
+ ell('#111',46,-68,1.8,1.8);
+ leg(-24,s,h.coat);leg(23,-c,h.coat);
+ // saddle cloth and child rider
+ poly(h.deel,[[-13,-55],[12,-55],[13,-40],[-14,-40]]);
+ g.fillStyle='#fff';g.font='700 10px Rubik,sans-serif';g.textAlign='center';g.fillText(h.num,-1,-43);
+ const bob=moving?s*2:0;g.translate(0,bob);
+ line('#3a2416',6,[[-2,-56],[10,-50],[8,-36]]);
+ poly(h.deel,[[-10,-55],[6,-55],[14,-77],[1,-80]]);
+ line('#f2b631',3,[[-8,-59],[8,-59]]);
+ line('#3a2416',1.2,[[16,-64],[45,-63]]);
+ line(h.deel,5,[[7,-73],[17,-64]]);
+ ell('#f0b98d',11,-85,6.5,7);
+ ell('#111',14,-86,1.2,1.2);
+ poly(h.deel,[[3,-89],[19,-89],[9,-103]]);
+ line('#f2b631',2.5,[[3,-89],[19,-89]]);
+ line('#f2b631',2,[[5,-88],[-8,-86+s*3]]);
+ // whip arm
+ const w=h.boost>1.1||(!h.me&&Math.sin(h.ph/5)>.93);
+ const hand=w?[-18,-62]:[-6,-82];
+ line(h.deel,5,[[4,-73],hand]);
+ line('#3a2416',2.5,[hand,w?[-32,-46]:[-20,-92]]);
+ g.restore();
+ if(h.me){poly('#c8342b',[[x-7,y-128-h.j],[x+7,y-128-h.j],[x,y-118-h.j]]);}
+}
+
+function scenery(cam){
+ const look={...age,...NAADAM[p?ndi:save.nd]};
+ g.fillStyle=look.sky;g.fillRect(0,0,W,H);
+ ell('#fff1b8',W*.8,62,24,24);
+ g.fillStyle='rgba(255,255,255,.75)';
+ for(let i=0;i<6;i++){const x=((i*260-cam*.04)%(W+260)+W+260)%(W+260)-130,y=50+(i*37)%60;ell(g.fillStyle,x,y,38,11);ell(g.fillStyle,x+22,y-7,24,12);}
+ for(const [par,col,base,amp] of [[.1,look.mt,205,75],[.25,'rgba(70,90,50,.55)',225,35]]){
+  const pts=[[0,H]];for(let x=0;x<=W+20;x+=20){const u=(x+cam*par)/110;pts.push([x,base-amp*Math.abs(Math.sin(u*.7)*.7+Math.sin(u*1.9)*.3)]);}
+  pts.push([W+20,H]);poly(col,pts);
+ }
+ g.fillStyle=look.gr;g.fillRect(0,222,W,H-222);
+ // gers and ovoo in the distance
+ for(let i=Math.floor(cam*.4/520)-1;i<(cam*.4+W)/520+1;i++){
+  const x=i*520-cam*.4+200;
+  if(((i%3)+3)%3===2){ell('#8d8578',x,232,26,10);ell('#a49b8c',x,224,15,9);line('#5a3a20',2,[[x,222],[x,194]]);poly('#1d5fa8',[[x,196],[x+20,202],[x,209]]);}
+  else{g.fillStyle='#f7f1e3';g.fillRect(x-22,220,44,18);poly('#e9dfc8',[[x-25,220],[x,204],[x+25,220]]);g.fillStyle='#c8342b';g.fillRect(x-5,224,10,14);}
+ }
+}
+
+function draw(){
+ const px=Math.min(W*.3,260),cam=p?p.d-px:T*60;
+ g.save();if(shake>0)g.translate((Math.random()-.5)*7,(Math.random()-.5)*7);
+ scenery(cam);
+ const gy=(sx,lane)=>276+lane*34+hill(cam+sx)*(p?1:.3);
+ for(let l=0;l<3;l++){const pts=[];for(let x=-20;x<=W+40;x+=20)pts.push([x,gy(x,l)+4]);line('rgba(120,85,45,.45)',15,pts);}
+ for(let x=-(cam%70)-70;x<W+70;x+=70){const i=Math.round((x+cam)/70);const y=250+((i*53)%140+140)%140;line('rgba(50,70,20,.55)',2,[[x-4,y-7],[x,y],[x+1,y-9],[x,y],[x+5,y-6]]);}
+ if(p){
+  const flag=(wx,label)=>{const x=wx-cam;if(x<-100||x>W+100)return;
+   line('#5a3a20',5,[[x,gy(x,0)-8],[x,150]]);line('#fff4dc',3,[[x,gy(x,0)-8],[x+6,gy(x,2)+12]]);
+   g.fillStyle='#c8342b';g.fillRect(x-48,135,96,30);g.fillStyle='#fff';g.font='900 15px Rubik,sans-serif';g.textAlign='center';g.fillText(label,x,156);};
+  flag(45,'ГАРАА');flag(len+40,'БАРИА');
+  const all=[p,...rivals];
+  for(let l=0;l<3;l++){
+   for(const o of obs){
+    const x=o.x-cam;if(x<-60||x>W+60)continue;
+    if(o.lane<0){const y0=gy(x,l);if(l===0)poly('#3d8fc4',[[x-16,y0-18],[x+20,y0-18],[x+34,gy(x,2)+22],[x-2,gy(x,2)+22]]);line('#d5f0ff',2,[[x+l*6-6,y0],[x+l*6+8,y0]]);continue;}
+    if(o.lane!==l)continue;const y=gy(x,l)+4;
+    if(o.type==='rock'){poly('#77736d',[[x-17,y],[x-9,y-17],[x+6,y-20],[x+18,y]]);poly('#a29d95',[[x-9,y-17],[x+6,y-20],[x,y-9]]);}
+    if(o.type==='bush'){ell('#35602a',x-9,y-8,12,10);ell('#447a30',x+6,y-12,13,13);ell('#2f5425',x+13,y-6,10,8);}
+    if(o.type==='hole'){ell('#a5804f',x,y-2,24,8);ell('#1d1208',x,y-3,15,5);}
+   }
+   for(const h of all.filter(h=>Math.round(h.y)===l).sort((a,b)=>a.me-b.me)){
+    const x=h.d-cam;if(x>-80&&x<W+80)horse(h,x,gy(x,h.y));}
+  }
+  // progress bar
+  const bx=W*.25,bw=W*.5;line('rgba(36,22,15,.55)',5,[[bx,52],[bx+bw,52]]);
+  for(const h of [...rivals,p])ell(h.deel,bx+bw*Math.max(0,Math.min(1,h.d/len)),52,h.me?7:4,h.me?7:4);
+  if(state==='count'){g.fillStyle='#fff4dc';g.strokeStyle='#24160f';g.lineWidth=8;g.font='900 72px Rubik,sans-serif';g.textAlign='center';const t=count>.2?String(Math.ceil(count-.2)):'ЧҮҮ!';g.strokeText(t,W/2,140);g.fillText(t,W/2,140);}
+ }else{
+  [0,1,2].forEach(l=>horse({ph:T*11+l*2,v:200,j:0,coat:COATS[l],deel:DEELS[l],num:l+1,boost:0},W*.2+l*W*.28,gy(0,l)));
+ }
+ g.restore();
+}
+
+let last=performance.now(),hoof=0;
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;shake-=dt;
+ if(!['count','race','end'].includes(state)){T+=dt;p=null;}
+ if(state==='count'){const c=Math.ceil(count-.2);count-=dt;if(Math.ceil(count-.2)!==c)beep(count>.2?440:880,.2,'square',.1);if(count<=0)show('race');}
+ if(state==='race'){
+  T+=p.done?0:dt;step(p,dt);rivals.forEach(r=>step(r,dt));
+  hoof-=dt;if(hoof<0){hoof=p.boost?.14:.2;beep(70+Math.random()*30,.06,'triangle',.22);}
+ }
+ if(p&&duel&&state!=='end')sync(now,dt);
+ if(p){
+  $('#place').textContent=placeNow()+'-р байр / '+(rivals.length+1);
+  $('#km').textContent=(Math.max(0,1-p.d/len)*age.km).toFixed(1)+' км үлдлээ';
+  const b=$('#stam i');b.style.width=p.st+'%';b.style.background=p.st<25?'#c8342b':p.st<55?'#f2b631':'#1f8a5b';
+ }
+ draw();requestAnimationFrame(loop);
+}
+let db=null,uid=null,room=null,named=null,players=[],hosting=false,joinedCode='',sent=0;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
+const BLANK='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="3" r="1.6" fill="#8a7a5a"/><path d="M1 8a3 3 0 016 0" fill="#8a7a5a"/></svg>');
+const picOf=o=>o&&typeof o.pic==='string'&&o.pic.startsWith('data:image/')?o.pic:BLANK;
+function table(o){
+ const w=el('div',null,'tw'),t=el('table');
+ const row=(cells,tag)=>{const r=el('tr');cells.forEach(c=>r.append(el(tag||'td',c)));t.append(r);};
+ row(['Наадам','Цол','Түрүү','Аман хүзүү (үзүүр)','Гурав','Дөрөв','Тав','Нийт'],'th');
+ const sum=[0,0,0,0,0];
+ for(const l of LV){const c=counts(o,l[0]);c.forEach((v,i)=>sum[i]+=v);row([l[1],rank(o,l)||'—',...c,c.reduce((a,b)=>a+b,0)]);}
+ row(['Бүгд','',...sum,sum.reduce((a,b)=>a+b,0)],'th');
+ w.append(t);return w;
+}
+function profile(){
+ $('#pic').src=picOf(save);$('#name').value=save.name;$('#myid').textContent='ID: '+save.code;
+ $('#mystats').replaceChildren(table(save),el('p','Найзуудын уралдаанд түрүүлсэн: '+save.fr));
+ people();
+}
+function people(){
+ $('#net').textContent=db?'Хамт тоглосон уяачид. Зураг дээр дарж статистикийг нь үзнэ.':'Онлайн холболт алга. Таны профайл энэ төхөөрөмж дээр хадгалагдана.';
+ const q=$('#find').value.trim().toUpperCase();
+ $('#people').replaceChildren(...players.filter(x=>x.code!==save.code&&String(x.code).includes(q)).map(x=>{
+  const b=el('button'),i=el('img',null,'ava');b.type='button';i.src=picOf(x);i.alt='';
+  b.append(i,String(x.name||'Нэргүй'),el('small','ID: '+x.code));
+  b.onclick=()=>$('#other').replaceChildren(el('b',`${x.name||'Нэргүй'} (${x.code})`),table(x));return b;}));
+}
+function upload(){
+ if(db&&uid)db.doc('players/'+uid).set({code:save.code,name:save.name,pic:save.pic,st:save.st,fr:save.fr}).catch(()=>{$('#net').textContent='Онлайнд хадгалж чадсангүй. Эрхээ шалгана уу.';});
+}
+$('#profb').onclick=()=>{$('#other').replaceChildren();show('prof');profile();};
+$('#find').oninput=people;
+$('#name').onchange=()=>{save.name=$('#name').value.trim();store();upload();if(named)named.presence({name:save.name});};
+$('#file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;const img=new Image(),url=URL.createObjectURL(f);
+ img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const m=Math.min(img.width,img.height);
+  c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(url);
+  save.pic=c.toDataURL('image/jpeg',.8);store();upload();profile();};
+ img.onerror=()=>{$('#net').textContent='Энэ зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.';};
+ img.src=url;e.target.value='';
+};
+document.querySelectorAll('.x').forEach(b=>b.onclick=()=>show('menu'));
+const others=()=>named?named.peers().filter(x=>!x.sameTab):[];
+function count_(){
+ const n=named?1+others().length:0;
+ $('#cnt').textContent=named?`Өрөөнд ${n} хүн байна`+(n>8?' (эхний 8 нь уралдана)':''):'';
+ $('#frb').textContent=named?`Найзууд (${n})`:'Найзууд';
+}
+function lobby(msg){
+ count_();
+ if(msg)$('#frmsg').textContent=msg;
+ $('#host').hidden=$('#rc').hidden=$('#join').hidden=!room||!!named;
+ $('#leave').hidden=!named;$('#fgo').hidden=!(named&&hosting);
+ $('#lobby').replaceChildren(...(named?[{presence:{code:save.code,name:save.name}},...others()]:[]).map(x=>{
+  const c=String(x.presence.code||''),known=c===save.code?save:players.find(y=>y.code===c),d=el('div',null,'chip'),i=el('img',null,'ava');
+  d.style.textAlign='center';i.src=picOf(known);i.alt='';d.append(i,String(x.presence.name||'Нэргүй')+' · '+c);return d;}));
+}
+async function enter(code,asHost){
+ try{named=await room.join('r-'+code.toLowerCase(),asHost);}catch(e){return lobby(e.message==='full'?'Өрөө дүүрсэн байна. Нэг өрөөнд дээд тал нь 8 хүн.':'Өрөөнд орж чадсангүй. Кодоо шалгана уу, эзэн нь өрөөгөө нээсэн байх ёстой.');}
+ hosting=asHost;joinedCode=code;let last='';
+ named.presence({code:save.code,name:save.name,host:asHost,go:null,r:null});
+ named.onPeers(()=>{
+  const g=others().map(x=>x.presence.host&&x.presence.go).find(Boolean);
+  if(g&&g.id!==last&&!hosting&&['fr','end','menu'].includes(state)){last=g.id;start(g);}
+  count_();
+  if(state==='fr')lobby();
+ });
+ lobby(asHost?`Өрөөний код: ${code}. Найзууддаа хэлээд, нэгдмэгц нь насаа (эхний цэсээс) сонгож эхлүүлнэ.`:`${code} өрөөнд орлоо. Эзэн нь эхлүүлэхийг хүлээнэ үү.`);
+}
+$('#frb').onclick=()=>{show('fr');lobby(named?null:room?'Нэг нь өрөө нээж, бусад нь кодоор нь нэгдэнэ.':'Онлайн холболт алга. Интернэтээ шалгаад дахин ачаална уу.');};
+$('#host').onclick=()=>enter(save.code,true);
+$('#join').onclick=()=>{const c=$('#rc').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c))return lobby('6 тэмдэгттэй код оруулна уу.');enter(c,false);};
+$('#leave').onclick=()=>{named.leave();named=null;hosting=false;lobby('Өрөөнөөс гарлаа.');};
+$('#fgo').onclick=()=>{
+ if(!others().length)return lobby('Найз хараахан нэгдээгүй байна.');
+ const go={id:String(Date.now()),seed:Math.random()*1e9|0,age:AGES.indexOf(age),nd:save.nd};
+ named.presence({go,r:null});setTimeout(()=>named&&named.presence({go:null}),3000);start(go);
+};
+function sync(now,dt){
+ if(!named)return;
+ if(now-sent>100){sent=now;named.presence({r:{id:duel.id,d:Math.round(p.d),y:+p.y.toFixed(2),j:Math.round(p.j),v:Math.round(p.v),t:p.t||0,h:save.hi,o:save.oi}});}
+ for(const x of others()){
+  const r=x.presence.r;if(!r||r.id!==duel.id)continue;
+  let h=rivals.find(q=>q.peer===x.peer);
+  if(!h){if(rivals.length>=7)continue;h=mk({peer:x.peer,num:rivals.length+1,coat:HORSES[num(r.h)%HORSES.length].c,deel:OUTFITS[num(r.o)%OUTFITS.length].c,t:0});rivals.push(h);}
+  h.v=+r.v||0;h.t=+r.t||0;h.y=Math.min(2,Math.max(0,+r.y||0));h.j=Math.min(80,Math.max(0,+r.j||0));
+  const goal=(+r.d||0)+h.v*Math.min(.5,(Date.now()-x.updatedAt)/1000);
+  h.d+=(goal-h.d)*Math.min(1,dt*8);h.ph+=dt*h.v/22;
+ }
+}
+(async()=>{
+ if(!window.claude?.use)return;
+ const [d,u,r]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('room')]);
+ db=d;room=r;uid=u?await u.id():null;
+ if(state==='fr')lobby(room?'Нэг нь өрөө нээж, бусад нь кодоор нь нэгдэнэ.':null);
+ if(db)db.collection('players').onSnapshot(q=>{players=q.docs.map(x=>x.data());if(state==='prof')people();},()=>{db=null;});
+ if(db&&uid){
+  try{const mine=await db.doc('players/'+uid).get();
+   if(mine.exists&&!save.name&&!save.pic&&!save.air){const m=mine.data();Object.assign(save,{code:m.code,name:m.name||'',pic:m.pic||'',st:{...m.st},fr:num(m.fr)});store();}
+   else if(save.name||save.pic||save.air)upload();
+  }catch(e){}
+ }
+})();
+const say=t=>{$('#acc').textContent=t;};
+function use(data,msg){
+ save=Object.assign({coins:0,h:[0],o:[0,1],hi:0,oi:0,air:0,tr:{},nd:0,code:'',name:'',pic:'',st:{},fr:0},data);
+ store();shop();upload();profile();$('#pw').value=$('#who').value=$('#bk').value='';say(msg);
+}
+$('#setpw').onclick=()=>{const v=$('#pw').value;
+ if(v.length<4)return say('Нууц код дор хаяж 4 тэмдэгт байна.');
+ save.pin=hash(v);store();$('#pw').value='';say('Нууц код хадгаллаа. ID: '+save.code+'. Хоёуланг нь тэмдэглэж аваарай.');};
+$('#out').onclick=()=>{
+ if(!save.pin)return say('Эхлээд нууц код үүсгэ, эс бөгөөс энэ бүртгэл алга болно.');
+ store();use({code:newId()},'Гарлаа. Одоо шинэ бүртгэл байна.');};
+$('#login').onclick=()=>{
+ const w=$('#who').value.trim(),h=hash($('#pw').value);
+ const found=Object.values(accounts()).find(a=>a.pin===h&&(a.code===w.toUpperCase()||a.name===w));
+ if(!found)return say('Нэр, ID эсвэл нууц код буруу. Өөр утас бол нөөц кодоор сэргээнэ.');
+ if(!save.pin&&(save.air||save.coins)&&!confirmed('login'))return say('Одоогийн бүртгэл нууц кодгүй тул устна. Үргэлжлүүлэх бол Нэвтрэх товчийг дахин дар.');
+ use(found,'Тавтай морил, '+(found.name||found.code)+'.');};
+let asked='';const confirmed=k=>{const y=asked===k;asked=k;return y;};
+$('#bkget').onclick=()=>{
+ if(!save.pin)return say('Эхлээд нууц код үүсгэ.');
+ const t=btoa(unescape(encodeURIComponent(JSON.stringify(save))));$('#bk').value=t;$('#bk').select();
+ navigator.clipboard?.writeText(t).then(()=>say('Нөөц код хуулагдлаа. Өөртөө мессежээр явуулж хадгал.'),()=>say('Нүдэн дэх кодыг гараар хуулж ав.'));};
+$('#bkput').onclick=()=>{let d;
+ try{d=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));}catch(e){}
+ if(!d||!d.pin||!d.code||!Array.isArray(d.h))return say('Нөөц код буруу байна.');
+ if(d.pin!==hash($('#pw').value))return say('Энэ бүртгэлийн нууц кодыг дээд нүдэнд зөв оруулна уу.');
+ if(!save.pin&&(save.air||save.coins)&&!confirmed('bk'))return say('Одоогийн бүртгэл нууц кодгүй тул устна. Үргэлжлүүлэх бол дахин дар.');
+ use(d,'Бүртгэл сэргээгдлээ.');};
+// finger scrolling for panels, also when the stage is rotated in portrait
+document.querySelectorAll('.panel').forEach(box=>{
+ let from=null,top=0,moved=false;
+ const at=e=>{const t=e.touches[0];return $('#stage').style.transform==='none'?t.clientY:-t.clientX;};
+ box.addEventListener('touchstart',e=>{from=at(e);top=box.scrollTop;moved=false;},{passive:true});
+ box.addEventListener('touchmove',e=>{if(from===null)return;const d=at(e)-from;if(Math.abs(d)>8)moved=true;
+  if(moved){e.preventDefault();box.scrollTop=top-d;}},{passive:false});
+ box.addEventListener('touchend',e=>{from=null;if(moved&&e.cancelable)e.preventDefault();});
+});
+const LINES=['Агуу хүн','Суут хүмүүн','Зууны манлай хүн','Түмэн олноо алдаршсан','Энэ тоглоомыг бүтээгч нь...'];
+let li=0,timer;
+function intro(){
+ const box=$('#itext');
+ if(li<LINES.length){box.innerHTML=`<div class="t">${LINES[li++]}</div>`;timer=setTimeout(intro,1600);return;}
+ box.innerHTML='<div class="s">★ ★ ★<br>Даяар дуурсах, далай их билигт<br>Түмний манлай тоглоом зохиогч</div><div class="n">Б.ӨЛЗИЙТ</div><div class="s">Зууны суут бүтээгч, хурдан морины их эзэн</div>';
+ $('#skip').textContent='Тоглоом руу орох';
+}
+$('#skip').onclick=()=>{clearTimeout(timer);$('#intro').hidden=true;};
+intro();
+show('menu');requestAnimationFrame(loop);
+})();
+</script>
+
+</body>
+</html>
